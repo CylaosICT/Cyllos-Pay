@@ -54,7 +54,7 @@ Chaque client règle depuis le back-office de Cyllos : couleurs, logo, police, c
 
 ## Mise à jour depuis le back-office
 
-Après une première installation à la main (`install.sh`), les mises à jour se font depuis Cyllos, page « Mises à jour » : routes signées `POST /internal/update/status` et `/internal/update/deploy` (même secret `PAY_INTERNAL_SECRET`), qui lancent `deploy/self-update.sh` sous l'utilisateur PHP-FPM. Le dépôt doit donc être lisible et modifiable par cet utilisateur (`cyllospay`) et `git pull` doit marcher sans mot de passe pour lui. `deploy/update.sh` (root) reste disponible en secours. L'URL de la feuille de style porte sa date de modification (`asset_v`) : plus de CSS périmée gardée par le navigateur ou Cloudflare.
+Après une première installation à la main (`install.sh`), les mises à jour se font depuis Cyllos, page « Mises à jour » : routes signées `POST /internal/update/status` et `/internal/update/deploy` (même secret `PAY_INTERNAL_SECRET`), qui lancent `deploy/self-update.sh` sous l'utilisateur PHP-FPM. Le dépôt doit donc être lisible et modifiable par cet utilisateur (`cyllospay`) et `git pull` doit marcher sans mot de passe pour lui. Dépôt privé : le jeton GitHub (fine-grained, *Contents : lecture seule* sur ce dépôt) se saisit depuis Cyllos, page « Mises à jour » ; il est transmis par `POST /internal/update/token` (signé) et gardé dans `var/github-token.json` (0600), puis passé à git par variables d'environnement uniquement. Pas besoin de l'écrire dans `.env.local`. `deploy/update.sh` (root) reste disponible en secours et n'utilise pas ce jeton. L'URL de la feuille de style porte sa date de modification (`asset_v`) : plus de CSS périmée gardée par le navigateur ou Cloudflare.
 
 ## Sécurité
 

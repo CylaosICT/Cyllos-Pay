@@ -17,11 +17,12 @@ class SelfUpdater
     public function __construct(
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
+        private readonly GithubTokenStore $tokens,
     ) {
     }
 
     /**
-     * @return array{commit: ?string, branch: ?string, remoteCommit: ?string, remoteDate: ?string, behind: int, ahead: int, state: string, running: bool, log: string, error: ?string}
+     * @return array{commit: ?string, branch: ?string, remoteCommit: ?string, remoteDate: ?string, behind: int, ahead: int, state: string, running: bool, log: string, error: ?string, tokenConfigured: bool, tokenExpiresAt: ?string}
      */
     public function status(): array
     {
@@ -48,6 +49,8 @@ class SelfUpdater
             'state' => $this->readState(),
             'running' => $this->isRunning(),
             'log' => $this->logTail(),
+            'tokenConfigured' => $this->tokens->isConfigured(),
+            'tokenExpiresAt' => $this->tokens->expiresAt(),
             'error' => $commit === null ? 'Dépôt git illisible (droits ou dépôt absent).' : ($fetch === null ? 'git fetch a échoué : GitHub injoignable ou accès refusé.' : null),
         ];
     }
@@ -127,6 +130,8 @@ class SelfUpdater
     {
         $home = \function_exists('posix_getpwuid') ? (posix_getpwuid(posix_geteuid())['dir'] ?? null) : null;
 
-        return $home !== null ? ['HOME' => $home, 'COMPOSER_HOME' => $home . '/.composer', 'GIT_TERMINAL_PROMPT' => '0'] : ['GIT_TERMINAL_PROMPT' => '0'];
+        $environment = $home !== null ? ['HOME' => $home, 'COMPOSER_HOME' => $home . '/.composer', 'GIT_TERMINAL_PROMPT' => '0'] : ['GIT_TERMINAL_PROMPT' => '0'];
+
+        return $environment + $this->tokens->gitEnvironment();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Update\GithubTokenStore;
 use App\Update\SelfUpdater;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -22,6 +23,7 @@ class InternalUpdateController extends AbstractController
 
     public function __construct(
         private readonly SelfUpdater $updater,
+        private readonly GithubTokenStore $tokens,
         #[Autowire('%env(PAY_INTERNAL_SECRET)%')]
         private readonly string $secret,
     ) {
@@ -37,6 +39,33 @@ class InternalUpdateController extends AbstractController
     public function deploy(Request $request): Response
     {
         return $this->guarded($request, fn (): array => ['started' => $this->updater->start()]);
+    }
+
+    /**
+     * Receives (or, with an empty token, removes) the GitHub token used to pull
+     * this site's private repository. The body is covered by the signature.
+     */
+    #[Route(path: '/internal/update/token', name: 'internal_update_token', methods: ['POST'])]
+    public function token(Request $request): Response
+    {
+        return $this->guarded($request, function () use ($request): array {
+            $data = json_decode($request->getContent(), true);
+            $token = \is_array($data) && \is_string($data['token'] ?? null) ? trim($data['token']) : '';
+            $expiresAt = \is_array($data) && \is_string($data['expiresAt'] ?? null) ? $data['expiresAt'] : null;
+
+            if ($token === '') {
+                $this->tokens->clear();
+
+                return ['configured' => false];
+            }
+            if (\strlen($token) > 255 || preg_match('/\s/', $token) === 1) {
+                return ['configured' => $this->tokens->isConfigured(), 'error' => 'invalid_token'];
+            }
+
+            $this->tokens->save($token, $expiresAt);
+
+            return ['configured' => true];
+        });
     }
 
     /**
