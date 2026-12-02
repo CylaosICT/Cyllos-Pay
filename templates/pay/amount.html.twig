@@ -4,7 +4,7 @@
 
 {% block body %}
     {% include 'pay/_steps.html.twig' %}
-    <p class="lead">Compte à alimenter : <strong>{{ email }}</strong></p>
+    <p class="lead">Compte à alimenter : <strong><!--email_off-->{{ email }}<!--/email_off--></strong></p>
 
     {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
         {{ form_errors(form) }}

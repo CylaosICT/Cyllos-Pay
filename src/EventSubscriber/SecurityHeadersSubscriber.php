@@ -33,8 +33,9 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $logoOrigin = isset($parts['scheme'], $parts['host'])
             ? ' ' . $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '')
             : '';
-        // form-action lists Stripe: browsers also apply it to the redirect that follows a POST.
-        $headers->set('Content-Security-Policy', "default-src 'none'; style-src 'self'; img-src 'self' data:{$logoOrigin}; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'; base-uri 'none'");
+        // form-action lists the hosted payment pages (Stripe, HelloAsso and its sandbox): browsers
+        // also apply it to the redirect that follows a POST, and would silently block it otherwise.
+        $headers->set('Content-Security-Policy', "default-src 'none'; style-src 'self'; img-src 'self' data:{$logoOrigin}; form-action 'self' https://checkout.stripe.com https://*.helloasso.com https://*.helloasso-sandbox.com; frame-ancestors 'none'; base-uri 'none'");
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'no-referrer');

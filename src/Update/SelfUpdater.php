@@ -13,6 +13,8 @@ use Symfony\Component\Process\Process;
 class SelfUpdater
 {
     private const STALE_RUN_SECONDS = 900;
+    /** A successful run keeps its journal on screen this long (seconds). */
+    private const SUCCESS_LOG_SECONDS = 600;
 
     public function __construct(
         #[Autowire('%kernel.project_dir%')]
@@ -48,7 +50,7 @@ class SelfUpdater
             'ahead' => $ahead,
             'state' => $this->readState(),
             'running' => $this->isRunning(),
-            'log' => $this->logTail(),
+            'log' => $this->logToShow(),
             'tokenConfigured' => $this->tokens->isConfigured(),
             'tokenExpiresAt' => $this->tokens->expiresAt(),
             'error' => $commit === null ? 'Dépôt git illisible (droits ou dépôt absent).' : ($fetch === null ? 'git fetch a échoué : GitHub injoignable ou accès refusé.' : null),
@@ -92,6 +94,23 @@ class SelfUpdater
         }
 
         return \in_array($state, ['running', 'ok', 'failed'], true) ? $state : 'never';
+    }
+
+    /**
+     * The journal is only worth showing while it is news: during a run, after a failure (to
+     * diagnose it), or shortly after a success. Weeks later it is just noise.
+     */
+    private function logToShow(): string
+    {
+        $state = $this->readState();
+        if ($state === 'ok') {
+            $file = $this->projectDir . '/var/self-update.state';
+            if (time() - (int) filemtime($file) > self::SUCCESS_LOG_SECONDS) {
+                return '';
+            }
+        }
+
+        return $state === 'never' ? '' : $this->logTail();
     }
 
     private function logTail(): string

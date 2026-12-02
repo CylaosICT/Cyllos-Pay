@@ -12,7 +12,7 @@
 
     <dl class="recap">
         <dt>Compte à alimenter</dt>
-        <dd>{{ email }} ({{ accountType == 'professional' ? 'professionnel' : 'particulier' }})</dd>
+        <dd><!--email_off-->{{ email }}<!--/email_off--> ({{ accountType == 'professional' ? 'professionnel' : 'particulier' }})</dd>
         <dt>{{ offer.hasDifferentCredit ? 'Montant payé' : 'Montant' }}</dt>
         <dd><strong>{{ client.money(amountCents) }}</strong></dd>
         {% if offer.hasDifferentCredit %}
