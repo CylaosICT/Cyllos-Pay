@@ -119,7 +119,7 @@ class PayCyclosEntryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('meta[http-equiv=refresh][content^="20;url=https://cyclos.example/"]');
         self::assertSelectorExists('.return__bar');
-        self::assertSelectorExists('a.return__link[href^="https://cyclos.example/"]');
+        self::assertSelectorExists('a.return__btn[href^="https://cyclos.example/"]');
     }
 
     public function testNoReturnWithoutAnAddress(): void

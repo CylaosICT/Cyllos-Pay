@@ -410,4 +410,11 @@ body:has(.landing) { place-items: start center; }
 /* Return to Cyclos once credited: a bar that fills during the delay (its duration comes from theme.css). */
 .return { margin-top: 14px; text-align: center; }
 .return__bar { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; margin: 8px 0 12px; }
+/* Big tap target: opening the Cyclos app from a link needs a deliberate tap (the browser asks anyway). */
+.return__btn {
+    display: block; padding: 17px 16px; text-align: center; font-size: 1.05rem; font-weight: 700; text-decoration: none;
+    color: var(--on-accent); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #fff));
+    border-radius: var(--r-ctl); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.return__btn:active { filter: brightness(.95); }
 .return__fill { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: line-grow 15s linear forwards; }
