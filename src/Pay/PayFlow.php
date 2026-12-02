@@ -27,6 +27,18 @@ final readonly class PayFlow
         $this->write($slug, ['email' => $email, 'accountType' => $accountType, 'confirmed' => false, 'amountCents' => null]);
     }
 
+    /** The member arrived from Cyclos: the account is the one Cyclos vouched for, no e-mail or confirmation step. */
+    public function startFromLaunch(string $slug, LaunchEntry $entry): void
+    {
+        $this->write($slug, ['email' => $entry->email, 'accountType' => $entry->accountType, 'confirmed' => true, 'amountCents' => null, 'launchId' => $entry->launchId]);
+    }
+
+    /** The entry from Cyclos that authorizes this payer's payments, if they came from there. */
+    public function launchId(string $slug): ?string
+    {
+        return $this->read($slug)['launchId'] ?? null;
+    }
+
     public function confirm(string $slug): void
     {
         $state = $this->read($slug);
@@ -98,14 +110,14 @@ final readonly class PayFlow
     }
 
     /**
-     * @return array{email: string, accountType: string, confirmed: bool, amountCents: int|null}|null
+     * @return array{email: string, accountType: string, confirmed: bool, amountCents: int|null, launchId: string|null}|null
      */
     private function read(string $slug): ?array
     {
         $state = $this->requestStack->getSession()->get($this->key($slug));
 
         return \is_array($state) && \is_string($state['email'] ?? null) && \is_string($state['accountType'] ?? null)
-            ? ['email' => $state['email'], 'accountType' => $state['accountType'], 'confirmed' => (bool) ($state['confirmed'] ?? false), 'amountCents' => \is_int($state['amountCents'] ?? null) ? $state['amountCents'] : null]
+            ? ['email' => $state['email'], 'accountType' => $state['accountType'], 'confirmed' => (bool) ($state['confirmed'] ?? false), 'amountCents' => \is_int($state['amountCents'] ?? null) ? $state['amountCents'] : null, 'launchId' => \is_string($state['launchId'] ?? null) ? $state['launchId'] : null]
             : null;
     }
 

@@ -3,7 +3,8 @@
 {% block title %}Votre paiement – {{ client.name }}{% endblock %}
 
 {% block head %}
-    {% if order is not null and order.inProgress %}<meta http-equiv="refresh" content="5">{% endif %}
+    {% if order is not null and order.inProgress %}<meta http-equiv="refresh" content="5">
+    {% elseif order is not null and order.stage == 'credited' and order.returnUrl %}<meta http-equiv="refresh" content="{{ client.returnDelay }};url={{ order.returnUrl }}">{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -72,6 +73,14 @@
                 <p class="alert">Votre paiement de {{ paid }} a bien été reçu, mais le crédit de votre compte n'a pas pu être effectué automatiquement. L'équipe a été informée et le traitera ; conservez votre référence.</p>
             {% else %}
                 <p class="alert">Le paiement n'a pas abouti et aucun montant n'a été débité.</p>
+            {% endif %}
+
+            {% if stage == 'credited' and order.returnUrl %}
+                <div class="return" role="status">
+                    <p>Retour automatique dans votre espace dans quelques secondes…</p>
+                    <div class="return__bar" aria-hidden="true"><span class="return__fill"></span></div>
+                    <p><a class="return__link" href="{{ order.returnUrl }}" rel="noreferrer">Retourner dans votre espace maintenant</a></p>
+                </div>
             {% endif %}
 
             <p class="reference">Référence : <strong>{{ order.reference }}</strong></p>

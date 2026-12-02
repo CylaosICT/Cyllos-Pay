@@ -69,11 +69,39 @@ class PayController extends AbstractController
     #[Route(path: '/{slug}/theme.css', name: 'pay_theme', requirements: ['slug' => self::SLUG], methods: ['GET'])]
     public function theme(string $slug): Response
     {
-        $response = new Response($this->client($slug)->themeCss(), Response::HTTP_OK, ['Content-Type' => 'text/css; charset=UTF-8']);
+        $response = new Response($this->client($slug)->themeCss() . $this->client($slug)->returnCss(), Response::HTTP_OK, ['Content-Type' => 'text/css; charset=UTF-8']);
         $response->setPrivate();
         $response->setMaxAge(60);
 
         return $response;
+    }
+
+    /**
+     * A member arrives from Cyclos with a link signed by Cyclos. Cyllos verifies it (and uses it up);
+     * the member then continues straight to the amount, their account already known, and the link
+     * disappears from the address bar.
+     */
+    #[Route(path: '/{slug}/entree', name: 'pay_entry', requirements: ['slug' => self::SLUG], methods: ['GET'])]
+    public function entry(Request $request, string $slug): Response
+    {
+        $client = $this->client($slug);
+        $token = $request->query->get('t');
+        $error = $this->throttled($request);
+
+        if ($error === null && \is_string($token) && $token !== '') {
+            try {
+                $this->flow->startFromLaunch($slug, $this->cyllos->redeemLaunch($slug, $token, $this->payerIp($request)));
+
+                return $this->redirectToRoute('pay_amount', ['slug' => $slug]);
+            } catch (CheckoutRefused $e) {
+                $this->logger->info('Cyllos refused the Cyclos entry: ' . $e->reason);
+                $error = $e->userMessage();
+            } catch (CheckoutUnavailable $e) {
+                $error = $this->unavailable($e);
+            }
+        }
+
+        return $this->launchRequired($client, $error);
     }
 
     /** Step 1: which account? */
@@ -81,6 +109,11 @@ class PayController extends AbstractController
     public function email(Request $request, string $slug): Response
     {
         $client = $this->client($slug);
+
+        // A client reserved to Cyclos has no "type your e-mail" step: members come in through /entree.
+        if ($client->isCyclosOnly() && $this->flow->launchId($slug) === null) {
+            return $this->launchRequired($client);
+        }
 
         if ($request->isMethod('GET') && !$request->query->has('annule')) {
             $this->flow->reset($slug);
@@ -251,14 +284,14 @@ class PayController extends AbstractController
 
             if ($error === null) {
                 try {
-                    return new RedirectResponse($this->cyllos->start($slug, $email, $amountCents, $this->payerIp($request)), Response::HTTP_SEE_OTHER);
+                    return new RedirectResponse($this->cyllos->start($slug, $email, $amountCents, $this->payerIp($request), $this->flow->launchId($slug)), Response::HTTP_SEE_OTHER);
                 } catch (CheckoutRefused $e) {
                     $this->logger->info('Cyllos refused the payment start: ' . $e->reason);
                     // The account or the amount no longer holds: send the payer back to fix it.
                     if ($e->reason === 'invalid_amount') {
                         return $this->redirectToRoute('pay_amount', ['slug' => $slug]);
                     }
-                    if (\in_array($e->reason, ['account_not_found', 'account_not_eligible', 'invalid_email'], true)) {
+                    if (\in_array($e->reason, ['account_not_found', 'account_not_eligible', 'invalid_email', 'launch_required', 'launch_expired', 'launch_quota', 'launch_invalid'], true)) {
                         $this->flow->reset($slug);
                     }
                     $error = $e->userMessage();
@@ -302,6 +335,12 @@ class PayController extends AbstractController
         }
 
         return $response;
+    }
+
+    /** The page is reserved to members sent by Cyclos (or their link is no longer valid). */
+    private function launchRequired(PayClient $client, ?string $error = null): Response
+    {
+        return $this->render('pay/launch_required.html.twig', ['client' => $client, 'error' => $error], new Response(status: Response::HTTP_FORBIDDEN));
     }
 
     private function client(string $slug): PayClient

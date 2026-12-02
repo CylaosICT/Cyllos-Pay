@@ -406,3 +406,8 @@ body:has(.landing) { place-items: start center; }
 @keyframes detail-in { from { opacity: 0; transform: translateY(5px); } }
 @keyframes border-in { from { border-color: var(--border); } }
 @keyframes line-drop { from { transform: scaleY(0); } }
+
+/* Return to Cyclos once credited: a bar that fills during the delay (its duration comes from theme.css). */
+.return { margin-top: 14px; text-align: center; }
+.return__bar { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; margin: 8px 0 12px; }
+.return__fill { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: line-grow 15s linear forwards; }

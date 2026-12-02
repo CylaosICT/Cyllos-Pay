@@ -18,7 +18,7 @@ final readonly class DbalClientCatalog implements ClientCatalog
     public function findBySlug(string $slug): ?PayClient
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT slug, name, min_amount, max_amount, brand_primary_color, brand_background_color, brand_surface_color, brand_text_color, logo_filename, pay_font, pay_radius, pay_background, pay_title, pay_intro, pay_button_label, pay_success_message, pay_support_text, pay_show_confirm_step, pay_quick_amounts, pay_amount_mode, pay_amount_choices, pay_fixed_amount, pay_fixed_credit, pay_credit_rate, pay_credit_unit, provider FROM pay_client_view WHERE slug = :slug',
+            'SELECT slug, name, min_amount, max_amount, brand_primary_color, brand_background_color, brand_surface_color, brand_text_color, logo_filename, pay_font, pay_radius, pay_background, pay_title, pay_intro, pay_button_label, pay_success_message, pay_support_text, pay_show_confirm_step, pay_quick_amounts, pay_amount_mode, pay_amount_choices, pay_fixed_amount, pay_fixed_credit, pay_credit_rate, pay_credit_unit, provider, access_mode, return_delay FROM pay_client_view WHERE slug = :slug',
             ['slug' => $slug],
         );
 
@@ -51,6 +51,8 @@ final readonly class DbalClientCatalog implements ClientCatalog
             isset($row['pay_credit_rate']) ? (float) $row['pay_credit_rate'] : null,
             $row['pay_credit_unit'] ?? null,
             ($row['provider'] ?? null) === PayClient::PROVIDER_HELLOASSO ? PayClient::PROVIDER_HELLOASSO : PayClient::PROVIDER_STRIPE,
+            ($row['access_mode'] ?? null) === PayClient::ACCESS_CYCLOS_ONLY ? PayClient::ACCESS_CYCLOS_ONLY : PayClient::ACCESS_OPEN,
+            isset($row['return_delay']) ? (int) $row['return_delay'] : 15,
         );
     }
 

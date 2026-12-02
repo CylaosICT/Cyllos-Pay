@@ -15,6 +15,7 @@ final readonly class PayOrder
      * @param string      $status       pending|paid|expired|failed (Stripe side)
      * @param string|null $creditStatus null|processing|credited|problem (Cyclos side)
      * @param int|null    $creditAmountCents what the Cyclos account receives; null = same as the payment
+     * @param string|null $returnUrl    where to send the member back to once credited (their Cyclos), when they came from there
      */
     public function __construct(
         public string $reference,
@@ -22,6 +23,7 @@ final readonly class PayOrder
         public string $status,
         public ?string $creditStatus = null,
         public ?int $creditAmountCents = null,
+        public ?string $returnUrl = null,
     ) {
     }
 

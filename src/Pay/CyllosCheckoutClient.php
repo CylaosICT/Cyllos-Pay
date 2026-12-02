@@ -37,6 +37,24 @@ class CyllosCheckoutClient
     }
 
     /**
+     * A member arrives from Cyclos with a signed link: Cyllos verifies it (signature, validity,
+     * single use) and answers who the member is and the id of the entry authorizing the payments.
+     *
+     * @throws CheckoutRefused     the link is not acceptable (reason "launch_invalid") or the account cannot be credited
+     * @throws CheckoutUnavailable technical failure
+     */
+    public function redeemLaunch(string $clientSlug, string $token, string $payerIp): LaunchEntry
+    {
+        $data = $this->call('/internal/launch-redeem', ['clientSlug' => $clientSlug, 'token' => $token, 'clientIp' => $payerIp]);
+
+        if (!\is_string($data['launchId'] ?? null) || !\is_string($data['email'] ?? null)) {
+            throw new CheckoutUnavailable('Cyllos answered the launch without usable data.');
+        }
+
+        return new LaunchEntry($data['launchId'], $data['email'], \is_string($data['name'] ?? null) ? $data['name'] : null, ($data['accountType'] ?? null) === 'professional' ? 'professional' : 'individual');
+    }
+
+    /**
      * Starts the hosted checkout (Stripe or HelloAsso) for a top-up.
      *
      * @return string the URL to redirect the payer to
@@ -44,9 +62,13 @@ class CyllosCheckoutClient
      * @throws CheckoutRefused     business refusal (bad amount, unknown account...)
      * @throws CheckoutUnavailable technical failure
      */
-    public function start(string $clientSlug, string $email, int $amountCents, string $payerIp): string
+    public function start(string $clientSlug, string $email, int $amountCents, string $payerIp, ?string $launchId = null): string
     {
-        $data = $this->call('/internal/checkout', ['clientSlug' => $clientSlug, 'email' => $email, 'amountCents' => $amountCents, 'clientIp' => $payerIp]);
+        $payload = ['clientSlug' => $clientSlug, 'email' => $email, 'amountCents' => $amountCents, 'clientIp' => $payerIp];
+        if ($launchId !== null) {
+            $payload['launchId'] = $launchId;
+        }
+        $data = $this->call('/internal/checkout', $payload);
 
         $url = $data['redirectUrl'] ?? null;
         if (!\is_string($url) || !str_starts_with($url, 'https://')) {

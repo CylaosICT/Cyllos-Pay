@@ -14,7 +14,7 @@ final readonly class DbalOrderStatusReader implements OrderStatusReader
     public function find(string $clientSlug, string $reference): ?PayOrder
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT reference, amount_cents, credit_amount_cents, status, credit_status FROM pay_order_view WHERE client_slug = :slug AND reference = :reference',
+            'SELECT reference, amount_cents, credit_amount_cents, status, credit_status, return_url FROM pay_order_view WHERE client_slug = :slug AND reference = :reference',
             ['slug' => $clientSlug, 'reference' => $reference],
         );
 
@@ -28,6 +28,13 @@ final readonly class DbalOrderStatusReader implements OrderStatusReader
             (string) $row['status'],
             $row['credit_status'] === null ? null : (string) $row['credit_status'],
             isset($row['credit_amount_cents']) ? (int) $row['credit_amount_cents'] : null,
+            self::httpsUrl($row['return_url'] ?? null),
         );
+    }
+
+    /** Only an https address can become a redirection target, whatever the database holds. */
+    private static function httpsUrl(mixed $url): ?string
+    {
+        return \is_string($url) && str_starts_with($url, 'https://') && filter_var($url, \FILTER_VALIDATE_URL) !== false ? $url : null;
     }
 }

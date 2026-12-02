@@ -23,6 +23,8 @@ final readonly class PayClient
      * @param float|null  $creditRate   "range" mode: units credited per euro paid (null = 1)
      * @param string|null $creditUnit   name of the credited unit, e.g. "unités"
      * @param string      $provider     stripe|helloasso_checkout: who hosts the payment page
+     * @param string      $accessMode   open|cyclos_only: whether the page is reserved to members sent by Cyclos
+     * @param int         $returnDelay  seconds shown on the success page before the member is sent back to Cyclos
      */
     public function __construct(
         public string $slug,
@@ -49,7 +51,29 @@ final readonly class PayClient
         public ?float $creditRate = null,
         public ?string $creditUnit = null,
         public string $provider = self::PROVIDER_STRIPE,
+        public string $accessMode = self::ACCESS_OPEN,
+        public int $returnDelay = 15,
     ) {
+    }
+
+    /** Anyone who knows the page address may pay (the historical behaviour). */
+    public const ACCESS_OPEN = 'open';
+
+    /** Only a member sent by Cyclos, with a link signed by Cyclos, may pay. */
+    public const ACCESS_CYCLOS_ONLY = 'cyclos_only';
+
+    public function isCyclosOnly(): bool
+    {
+        return $this->accessMode === self::ACCESS_CYCLOS_ONLY;
+    }
+
+    /**
+     * Seconds before the member is sent back to Cyclos once credited, as a stylesheet rule
+     * driving the progress bar (no inline style on this site: the CSP forbids it).
+     */
+    public function returnCss(): string
+    {
+        return \sprintf(".return__fill { animation-duration: %ds; }\n", max(3, min(120, $this->returnDelay)));
     }
 
     /** Which service hosts the payment page the payer is sent to. */

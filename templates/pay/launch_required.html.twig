@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accès réservé – {{ client.name }}{% endblock %}
+
+{% block body %}
+    <p class="alert">{{ error ?? "Cette page de paiement est accessible depuis votre espace personnel. Ouvrez l'application et touchez « Recharger son compte »." }}</p>
+{% endblock %}
