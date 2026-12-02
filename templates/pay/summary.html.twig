@@ -20,7 +20,7 @@
             <dd><strong class="recap__credit">{{ client.creditText(offer.paidCents, offer.creditCents) }}</strong></dd>
         {% endif %}
         <dt>Moyen de paiement</dt>
-        <dd>Carte bancaire, sur la page sécurisée de Stripe</dd>
+        <dd>{% if client.helloAsso %}En ligne, sur la page sécurisée de HelloAsso{% else %}Carte bancaire, sur la page sécurisée de Stripe{% endif %}</dd>
     </dl>
 
     <form method="post">

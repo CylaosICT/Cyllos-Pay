@@ -4,6 +4,6 @@ namespace App\Pay;
 
 interface ClientCatalog
 {
-    /** An active Stripe client, or null (unknown, inactive or not on Stripe). */
+    /** An active client (Stripe or HelloAsso Checkout), or null (unknown or inactive). */
     public function findBySlug(string $slug): ?PayClient;
 }

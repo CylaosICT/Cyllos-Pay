@@ -22,6 +22,7 @@ final readonly class PayClient
      * @param list<AmountOffer> $offers the amounts to choose from ("list" mode) or the single one ("fixed" mode)
      * @param float|null  $creditRate   "range" mode: units credited per euro paid (null = 1)
      * @param string|null $creditUnit   name of the credited unit, e.g. "unités"
+     * @param string      $provider     stripe|helloasso_checkout: who hosts the payment page
      */
     public function __construct(
         public string $slug,
@@ -47,7 +48,23 @@ final readonly class PayClient
         public array $offers = [],
         public ?float $creditRate = null,
         public ?string $creditUnit = null,
+        public string $provider = self::PROVIDER_STRIPE,
     ) {
+    }
+
+    /** Which service hosts the payment page the payer is sent to. */
+    public const PROVIDER_STRIPE = 'stripe';
+    public const PROVIDER_HELLOASSO = 'helloasso_checkout';
+
+    public function isHelloAsso(): bool
+    {
+        return $this->provider === self::PROVIDER_HELLOASSO;
+    }
+
+    /** Name of the payment service, as shown to the payer. */
+    public function providerLabel(): string
+    {
+        return $this->isHelloAsso() ? 'HelloAsso' : 'Stripe';
     }
 
     public function isRange(): bool

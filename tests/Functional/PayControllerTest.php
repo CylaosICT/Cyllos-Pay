@@ -25,7 +25,11 @@ class PayControllerTest extends WebTestCase
         $this->browser->disableReboot();
 
         $catalog = $this->createStub(ClientCatalog::class);
-        $catalog->method('findBySlug')->willReturnCallback(static fn (string $slug): ?PayClient => $slug === 'rollon' ? new PayClient('rollon', 'Le RolloN', 5, 250, '#d97706', null, null, null, 'https://cyllos.example/uploads/client-logos/rollon.png') : null);
+        $catalog->method('findBySlug')->willReturnCallback(static fn (string $slug): ?PayClient => match ($slug) {
+            'rollon' => new PayClient('rollon', 'Le RolloN', 5, 250, '#d97706', null, null, null, 'https://cyllos.example/uploads/client-logos/rollon.png'),
+            'asso' => new PayClient('asso', 'Asso', 5, 250, provider: PayClient::PROVIDER_HELLOASSO),
+            default => null,
+        });
         self::getContainer()->set(ClientCatalog::class, $catalog);
 
         $this->cyllos = $this->createMock(CyllosCheckoutClient::class);
@@ -257,6 +261,46 @@ class PayControllerTest extends WebTestCase
         yield 'credit problem' => ['paid', 'problem', "n'a pas pu être effectué automatiquement", false];
         yield 'expired' => ['expired', null, "n'a pas abouti", false];
         yield 'failed' => ['failed', null, "n'a pas abouti", false];
+    }
+
+    public function testHelloAssoReturnPageAsksCyllosToVerifyAPendingOrder(): void
+    {
+        $reader = $this->createMock(OrderStatusReader::class);
+        $reader->expects(self::exactly(2))->method('find')->willReturnOnConsecutiveCalls(
+            new PayOrder('H-ABCDEFGHJK', 2000, 'pending'),
+            new PayOrder('H-ABCDEFGHJK', 2000, 'paid', 'processing'),
+        );
+        self::getContainer()->set(OrderStatusReader::class, $reader);
+        $this->cyllos->expects(self::once())->method('verify')->with('asso', 'H-ABCDEFGHJK', self::isString());
+
+        $this->browser->request('GET', '/asso/retour/H-ABCDEFGHJK');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'crédit de votre compte est en cours');
+    }
+
+    public function testHelloAssoPendingOrderIsFollowedWithHelloAssoWording(): void
+    {
+        $reader = $this->createStub(OrderStatusReader::class);
+        $reader->method('find')->willReturn(new PayOrder('H-ABCDEFGHJK', 2000, 'pending'));
+        self::getContainer()->set(OrderStatusReader::class, $reader);
+
+        $this->browser->request('GET', '/asso/retour/H-ABCDEFGHJK');
+
+        self::assertSelectorTextContains('main', 'confirmation par HelloAsso');
+        self::assertStringNotContainsString('Stripe', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testStripeReturnPageNeverCallsVerify(): void
+    {
+        $reader = $this->createStub(OrderStatusReader::class);
+        $reader->method('find')->willReturn(new PayOrder('S-ABCDEFGHJK', 2000, 'pending'));
+        self::getContainer()->set(OrderStatusReader::class, $reader);
+        $this->cyllos->expects(self::never())->method('verify');
+
+        $this->browser->request('GET', '/rollon/retour/S-ABCDEFGHJK');
+
+        self::assertResponseIsSuccessful();
     }
 
     public function testReturnPageWithUnknownOrderAndBadReference(): void

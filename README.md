@@ -1,9 +1,10 @@
 # cyllos-pay — site de paiement public (site B)
 
-Interface publique de paiement de Cyllos pour les clients **Stripe** : la personne saisit
-l'e-mail de son compte en monnaie locale (Cyclos) et un montant, puis est redirigée vers la
-page de paiement hébergée par Stripe (Checkout, pleine page). Au retour, elle voit le statut
-de sa commande.
+Interface publique de paiement de Cyllos pour les clients **Stripe** et **HelloAsso Checkout** :
+la personne saisit l'e-mail de son compte en monnaie locale (Cyclos) et un montant, puis est
+redirigée vers la page de paiement hébergée par Stripe (Checkout, pleine page) ou par HelloAsso,
+selon le prestataire choisi pour le client dans Cyllos. Au retour, elle voit le statut de sa commande.
+Le parcours est identique ; seuls la redirection et quelques libellés changent.
 
 Ce site est volontairement **sans pouvoir** : il n'a ni clé Stripe, ni accès à Cyclos, ni accès
 aux tables de Cyllos.
@@ -24,8 +25,13 @@ Payeur ──> cyllos-pay ──(appel signé HMAC)──> Cyllos /internal/chec
 | 4. Paiement | `/{slug}/recapitulatif` | Récapitulatif, puis redirection vers la page de paiement hébergée par Stripe. |
 | 5. Suivi | `/{slug}/retour/{reference}` | Retour de Stripe, rafraîchi toutes les 5 s : paiement → crédit du compte → terminé (ou « crédit à traiter par l'équipe »). |
 
-`{slug}` est le slug du client dans Cyllos. Un client inconnu, inactif ou non Stripe → 404. Une
+`{slug}` est le slug du client dans Cyllos. Un client inconnu ou inactif → 404 (les clients « HelloAsso » à formulaire, sans Checkout, n'utilisent pas ce site). Une
 étape n'est accessible qu'une fois la précédente faite (état gardé en session, par client).
+
+**HelloAsso Checkout** : au retour du payeur, la page demande à Cyllos (`POST /internal/checkout-verify`, signé)
+de relire la commande auprès de HelloAsso et de la régler si elle est payée, sans attendre la notification de HelloAsso.
+Les paramètres ajoutés par HelloAsso à l'URL de retour ne sont jamais crus. La référence des commandes
+HelloAsso commence par `H-` (`S-` pour Stripe).
 
 Le crédit du compte Cyclos est fait **par Cyllos**, jamais par ce site : celui-ci ne fait
 qu'afficher l'avancement (`credit_status` de la vue `pay_order_view`).

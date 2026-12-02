@@ -23,7 +23,7 @@
             animation of the others (one beat each), `r0..r3` the message below the last of them.
         #}
         {% set steps = [
-            {title: 'Paiement confirmé par Stripe', wait: 'Confirmation par Stripe…', ok: 'Paiement de ' ~ paid ~ ' reçu', fail: "Le paiement n'a pas abouti"},
+            {title: 'Paiement confirmé par ' ~ client.providerLabel, wait: 'Confirmation par ' ~ client.providerLabel ~ '…', ok: 'Paiement de ' ~ paid ~ ' reçu', fail: "Le paiement n'a pas abouti"},
             {title: 'Compte crédité', wait: 'Crédit de votre compte en cours…', ok: 'Votre compte a reçu ' ~ credit, fail: 'Crédit automatique impossible pour le moment'},
             {title: 'Opération terminée', wait: 'Finalisation…', ok: 'Tout est à jour', fail: ''},
         ] %}
@@ -67,7 +67,7 @@
             {% elseif stage == 'crediting' %}
                 <p class="notice notice--wait"><span class="spinner" aria-hidden="true"></span>Votre paiement de {{ paid }} a bien été reçu. Le crédit de votre compte est en cours : cette page se met à jour automatiquement.</p>
             {% elseif stage == 'awaiting_payment' %}
-                <p class="notice notice--wait"><span class="spinner" aria-hidden="true"></span>Votre paiement est en cours de confirmation par Stripe. Cette page se met à jour automatiquement.</p>
+                <p class="notice notice--wait"><span class="spinner" aria-hidden="true"></span>Votre paiement est en cours de confirmation par {{ client.providerLabel }}. Cette page se met à jour automatiquement.</p>
             {% elseif stage == 'needs_attention' %}
                 <p class="alert">Votre paiement de {{ paid }} a bien été reçu, mais le crédit de votre compte n'a pas pu être effectué automatiquement. L'équipe a été informée et le traitera ; conservez votre référence.</p>
             {% else %}

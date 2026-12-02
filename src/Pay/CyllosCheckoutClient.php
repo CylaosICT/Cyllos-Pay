@@ -37,7 +37,7 @@ class CyllosCheckoutClient
     }
 
     /**
-     * Starts the Stripe Checkout for a top-up.
+     * Starts the hosted checkout (Stripe or HelloAsso) for a top-up.
      *
      * @return string the URL to redirect the payer to
      *
@@ -54,6 +54,20 @@ class CyllosCheckoutClient
         }
 
         return $url;
+    }
+
+    /**
+     * HelloAsso Checkout only: the payer is back, ask Cyllos to read the order back from
+     * HelloAsso and settle it if it was paid (so the follow-up page need not wait for HelloAsso's
+     * notification). Best effort: any failure is ignored, the page simply asks again.
+     */
+    public function verify(string $clientSlug, string $reference, string $payerIp): void
+    {
+        try {
+            $this->call('/internal/checkout-verify', ['clientSlug' => $clientSlug, 'reference' => $reference, 'clientIp' => $payerIp]);
+        } catch (CheckoutRefused|CheckoutUnavailable) {
+            // Nothing to tell the payer: the status shown comes from the database anyway.
+        }
     }
 
     /**

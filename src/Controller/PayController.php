@@ -27,7 +27,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *   1. e-mail of the account to top up   (/{slug})
  *   2. confirmation that the account exists  (/{slug}/confirmer)
  *   3. amount                              (/{slug}/montant)
- *   4. summary, then Stripe's hosted page    (/{slug}/recapitulatif)
+ *   4. summary, then the hosted payment page (Stripe or HelloAsso)    (/{slug}/recapitulatif)
  *   5. follow-up until the Cyclos account is credited (/{slug}/retour/{ref})
  *
  * Nothing here touches Stripe or Cyclos: account checks and the payment start
@@ -276,12 +276,18 @@ class PayController extends AbstractController
         ]);
     }
 
-    /** Step 5: back from Stripe, follow the order until the Cyclos credit. */
-    #[Route(path: '/{slug}/retour/{reference}', name: 'pay_return', requirements: ['slug' => self::SLUG, 'reference' => 'S-[A-Z0-9]{10}'], methods: ['GET'])]
-    public function return(string $slug, string $reference): Response
+    /** Step 5: back from the payment page, follow the order until the Cyclos credit. */
+    #[Route(path: '/{slug}/retour/{reference}', name: 'pay_return', requirements: ['slug' => self::SLUG, 'reference' => '[SH]-[A-Z0-9]{10}'], methods: ['GET'])]
+    public function return(Request $request, string $slug, string $reference): Response
     {
         $client = $this->client($slug);
         $order = $this->orders->find($slug, $reference);
+
+        // HelloAsso Checkout: the payer is back from HelloAsso, have Cyllos read the order back now.
+        if ($order !== null && $order->status === 'pending' && $client->isHelloAsso()) {
+            $this->cyllos->verify($slug, $reference, $request->getClientIp() ?? 'unknown');
+            $order = $this->orders->find($slug, $reference) ?? $order;
+        }
 
         // Steps the payer already watched complete are shown as done at once (e.g. after the
         // automatic refresh); only newly completed ones play the validation animation.
